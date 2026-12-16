@@ -115,9 +115,10 @@ What it writes:
 | --- | --- |
 | Varco's folder in the user's configuration | language, remembered PCs, this PC's key |
 | `~/.ssh`, connecting PC only | a `varco` folder, and one `Include` line at the top of `config`, after asking; the original is kept as `config.before-varco` |
-| Applications menu, AppImage on the connecting PC only | an entry and its icon |
+| Applications menu, AppImage only | an entry and its icon |
 
-On the shared PC, nothing is written if you tick **Only this time**.
+On the shared PC, nothing else is written if you tick **Only this time**, and nothing at all
+on Windows and macOS.
 
 ## Build
 

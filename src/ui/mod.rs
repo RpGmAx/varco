@@ -134,6 +134,11 @@ fn corner() -> u8 {
 pub static DRAWN: AtomicBool = AtomicBool::new(false);
 
 pub fn run() -> anyhow::Result<()> {
+    // Before the window: on Wayland its icon comes from there.
+    #[cfg(target_os = "linux")]
+    if let Some(appimage) = crate::appimage::path() {
+        desktop::add_to_menu(appimage);
+    }
     let icon = egui::IconData {
         rgba: include_bytes!("../../assets/icons/varco-128.rgba").to_vec(),
         width: 128,
@@ -383,10 +388,6 @@ impl App {
         if connect.clicked() {
             self.screen = Screen::Connect;
             self.connect.enter();
-            #[cfg(target_os = "linux")]
-            if let Some(appimage) = crate::appimage::path() {
-                desktop::add_to_menu(appimage);
-            }
         }
     }
 
