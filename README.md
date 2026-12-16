@@ -137,8 +137,9 @@ scripts/package.sh macos      # universal .dmg, on a Mac only
 scripts/make-icons.sh         # icons again, from assets/varco.svg
 ```
 
-The `package` workflow tests and builds each package on its own system. Pushing a `v*` tag
-also publishes them as a release, with their SHA-256 sums.
+The `package` workflow tests and builds each package on its own system, at each push to
+`main`. Pushing a `v*` tag publishes the packages of that commit as a release, with their
+SHA-256 sums.
 
 See also [Ramo](https://github.com/RpGmAx/ramo), a small git tool that goes with coding
 agents too.
