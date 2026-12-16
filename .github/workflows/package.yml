@@ -1,0 +1,83 @@
+# Builds the AppImage, the Windows exe and the macOS dmg on their own systems.
+# A v* tag also publishes them as a GitHub release; otherwise they are run artifacts.
+name: package
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest available Ubuntu: an AppImage runs on distros with this glibc or newer.
+          - os: ubuntu-22.04
+            target: linux
+            artifact: dist/varco-x86_64.AppImage
+          - os: windows-latest
+            target: windows
+            artifact: dist/varco-x86_64.exe
+          - os: macos-latest
+            target: macos
+            artifact: dist/varco-macos.dmg
+    runs-on: ${{ matrix.os }}
+    env:
+      # Useless here, and several times the size of the cache.
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        id: rust
+      - name: Compiled dependencies of former runs
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-${{ steps.rust.outputs.cachekey }}-${{ hashFiles('Cargo.*', '.cargo/*') }}
+          restore-keys: ${{ runner.os }}-${{ steps.rust.outputs.cachekey }}-
+      - name: Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          sudo curl -fsSL -o /usr/local/bin/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  /usr/local/bin/appimagetool" | sha256sum -c
+          sudo chmod +x /usr/local/bin/appimagetool
+          echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
+      - name: Tests
+        run: cargo test --no-fail-fast
+      - name: Package
+        shell: bash
+        run: scripts/package.sh ${{ matrix.target }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ matrix.artifact }}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum varco-* > SHA256SUMS
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*

@@ -1,0 +1,63 @@
+[package]
+name = "varco"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+description = "Give your coding agent temporary SSH access to another PC, with nothing to install there"
+repository = "https://github.com/RpGmAx/varco"
+
+[dependencies]
+anyhow = "1"
+bytes = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+data-encoding = "2"
+dirs = "7"
+gethostname = "1"
+glob = "0.3"
+iroh = { version = "1.7", default-features = false, features = ["tls-ring-ml-kem", "portmapper"] }
+portable-pty = "0.9"
+postcard = { version = "1", features = ["use-std"] }
+russh = { version = "0.66", default-features = false, features = ["ring", "kex-mlkem"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ssh-key = { version = "0.7", features = ["ed25519"] }
+sys-locale = "0.3.2"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["io-util"] }
+tracing = "0.1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(not(windows))'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "wayland", "x11", "default_fonts", "clipboard", "links"] }
+
+# Servers and remote desktops often lack OpenGL: Direct3D 12 has a software fallback.
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["wgpu_no_default_features", "default_fonts", "clipboard", "links"] }
+wgpu = { version = "30.0", default-features = false, features = ["std", "dx12", "wgsl"] }
+winit = { version = "0.30", default-features = false, features = ["rwh_06"] }
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_JobObjects",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

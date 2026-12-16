@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Varco
+Comment=Temporary SSH access to another PC
+Exec=varco
+Icon=varco
+Terminal=false
+Categories=Network;RemoteAccess;

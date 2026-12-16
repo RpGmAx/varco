@@ -1,0 +1,3 @@
+# One .exe that runs anywhere, without the Visual C++ runtime.
+[target.'cfg(windows)']
+rustflags = ["-C", "target-feature=+crt-static"]
