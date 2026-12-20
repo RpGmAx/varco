@@ -57,7 +57,7 @@ winresource = "0.1"
 [dev-dependencies]
 tempfile = "3"
 
-# Small over fast: the AppImage decompresses the whole program at each launch.
+# Small over fast: a third lighter to download, for no speed the sessions would notice.
 [profile.release]
 strip = true
 lto = true
