@@ -38,6 +38,7 @@ pub struct Link {
 pub struct Connect {
     dir: Option<PathBuf>,
     files: Option<SshFiles>,
+    cleaning: Option<std::thread::JoinHandle<()>>,
     has_ssh: bool,
     pub key: Option<Result<PcKey, String>>,
     pub code: String,
@@ -59,12 +60,11 @@ impl Connect {
     pub fn new(dir: Option<PathBuf>, home: Option<PathBuf>) -> Self {
         let (sender, events) = channel();
         let files = home.map(|home| SshFiles::new(&home));
-        if let Some(files) = &files {
-            files.clean();
-        }
+        let cleaning = files.as_ref().map(SshFiles::clean_in_background);
         Self {
             dir,
             files,
+            cleaning,
             has_ssh: ssh_is_there(),
             key: None,
             code: String::new(),
@@ -191,6 +191,10 @@ impl Connect {
         let (Some(files), Some(Ok(key))) = (&self.files, &self.key) else {
             return;
         };
+        // It could read a file of this entry still half written, and take it for a leftover.
+        if let Some(cleaning) = self.cleaning.take() {
+            let _ = cleaning.join();
+        }
         let host_key = AllowedPc::host_key(link.code.id());
         match files.register(&info.name, port, &host_key, key.path()) {
             Ok(entry) => {

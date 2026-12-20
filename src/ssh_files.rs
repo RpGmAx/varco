@@ -13,6 +13,7 @@ use anyhow::{Context, Result};
 const INCLUDE: &str = "Include varco/*.conf";
 const BACKUP: &str = "config.before-varco";
 
+#[derive(Clone)]
 pub struct SshFiles {
     ssh: PathBuf,
 }
@@ -140,6 +141,12 @@ impl SshFiles {
                 let _ = fs::remove_file(path);
             }
         }
+    }
+
+    /// On Windows a port that no longer answers takes the whole timeout to say so.
+    pub fn clean_in_background(&self) -> std::thread::JoinHandle<()> {
+        let files = self.clone();
+        std::thread::spawn(move || files.clean())
     }
 
     fn user_hosts(&self) -> Vec<String> {
@@ -384,6 +391,20 @@ mod tests {
         let crashed = home.files.register("crashed", 1, HOST_KEY, &key);
         std::mem::forget(crashed.unwrap());
         home.files.clean();
+        assert!(home.files.folder().join("alive.conf").exists());
+        assert!(!home.files.folder().join("crashed.conf").exists());
+        assert!(!home.files.folder().join("crashed.hosts").exists());
+        drop(alive);
+    }
+
+    #[test]
+    fn the_background_clean_leaves_the_same() {
+        let home = Home::new();
+        let alive = home.register("alive");
+        let key = home.dir.path().join("key");
+        let crashed = home.files.register("crashed", 1, HOST_KEY, &key);
+        std::mem::forget(crashed.unwrap());
+        home.files.clean_in_background().join().unwrap();
         assert!(home.files.folder().join("alive.conf").exists());
         assert!(!home.files.folder().join("crashed.conf").exists());
         assert!(!home.files.folder().join("crashed.hosts").exists());
