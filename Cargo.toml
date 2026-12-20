@@ -57,7 +57,10 @@ winresource = "0.1"
 [dev-dependencies]
 tempfile = "3"
 
+# Small over fast: the AppImage decompresses the whole program at each launch.
 [profile.release]
 strip = true
 lto = true
 codegen-units = 1
+opt-level = "s"
+panic = "abort"
