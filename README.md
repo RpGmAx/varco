@@ -149,5 +149,6 @@ agents too.
 [iroh](https://github.com/n0-computer/iroh) for the tunnel,
 [russh](https://github.com/Eugeny/russh) for SSH and [egui](https://github.com/emilk/egui)
 for the window. The [Fira Sans](https://github.com/mozilla/Fira) font is under the SIL Open
-Font License ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)). Varco itself is under the
+Font License ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)); the window carries a subset of it,
+named Varco Sans since "Fira" is a Reserved Font Name. Varco itself is under the
 [MIT licence](LICENSE).
