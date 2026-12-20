@@ -27,6 +27,8 @@ use share::Share;
 use widgets::{Look, Question, Way};
 
 const WIDTH: f32 = 580.0;
+/// The header, two doors and the margin below: the window opens at the height it keeps.
+const HOME_HEIGHT: f32 = 48.0 + 2.0 * (widgets::DOOR + widgets::GAP) + 4.0;
 const MIN_HEIGHT: f32 = 180.0;
 /// Of the window itself, which has no frame of its own.
 const CORNER: u8 = 12;
@@ -151,7 +153,7 @@ pub fn run() -> anyhow::Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_title("Varco")
             .with_app_id("varco")
-            .with_inner_size([WIDTH, 220.0])
+            .with_inner_size([WIDTH, HOME_HEIGHT])
             .with_min_inner_size([WIDTH, MIN_HEIGHT])
             .with_resizable(false)
             .with_decorations(plain)
@@ -597,5 +599,45 @@ impl eframe::App for App {
     fn on_exit(&mut self, #[cfg(not(windows))] _gl: Option<&eframe::glow::Context>) {
         self.connect.close();
         self.share.close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_window_opens_at_the_height_of_home() {
+        let ctx = egui::Context::default();
+        crate::theme::install(&ctx);
+        let icon = egui::ColorImage::filled([1, 1], egui::Color32::WHITE);
+        let mut app = App {
+            runtime: tokio::runtime::Builder::new_current_thread()
+                .build()
+                .unwrap(),
+            store: Store::new(None),
+            screen: Screen::Home,
+            share: Share::new(None, Vec::new()),
+            connect: Connect::new(None, None),
+            ask: None,
+            closing: false,
+            icon: ctx.load_texture("icon", icon, egui::TextureOptions::LINEAR),
+            fitted: (0.0, 0),
+        };
+        let mut frame = eframe::Frame::_new_kittest();
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                vec2(WIDTH, HOME_HEIGHT),
+            )),
+            ..Default::default()
+        };
+        for _ in 0..2 {
+            let mut output = ctx.run_ui(input.clone(), |ui| {
+                eframe::App::ui(&mut app, ui, &mut frame);
+            });
+            output.textures_delta.clear();
+        }
+        assert_eq!(app.fitted.0, HOME_HEIGHT);
     }
 }

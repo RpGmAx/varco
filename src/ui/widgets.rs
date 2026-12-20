@@ -10,6 +10,7 @@ use varco::text::T;
 use crate::theme::{self, Palette};
 
 pub const GAP: f32 = 10.0;
+pub const DOOR: f32 = 68.0;
 
 /// What every part of the window needs to draw itself.
 #[derive(Clone, Copy)]
@@ -71,7 +72,7 @@ pub fn split<R>(ui: &mut Ui, buttons: impl FnOnce(&mut Ui) -> R, text: impl FnOn
 
 /// A card that is a button as a whole.
 pub fn door(ui: &mut Ui, look: Look, title: &str, edge: Color32) -> Response {
-    let size = vec2(ui.available_width(), 68.0);
+    let size = vec2(ui.available_width(), DOOR);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, title.to_owned()));
     let stroke = match (response.has_focus(), response.hovered()) {
