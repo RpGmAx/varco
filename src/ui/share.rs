@@ -418,11 +418,8 @@ impl Share {
         let mut asked = false;
         let offered = !self.admin && !cfg!(target_os = "macos");
         // On Linux the helper shares at once, so someone must be allowed first.
-        let ready = match self.phase {
-            Phase::Ready(_) => true,
-            Phase::Waiting => cfg!(windows),
-            _ => false,
-        };
+        let ready = matches!(self.phase, Phase::Ready(_))
+            || matches!(self.phase, Phase::Waiting if cfg!(windows));
         widgets::card(ui, look, look.p.hairline, |ui| {
             let buttons = |ui: &mut Ui| {
                 if self.elevation.is_some() {
