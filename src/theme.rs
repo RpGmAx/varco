@@ -81,15 +81,15 @@ pub fn install(ctx: &egui::Context) {
     for (name, bytes) in [
         (
             "fira",
-            &include_bytes!("../assets/fonts/FiraSans-Book.ttf")[..],
+            &include_bytes!("../assets/fonts/VarcoSans-Book.ttf")[..],
         ),
         (
             "fira-medium",
-            include_bytes!("../assets/fonts/FiraSans-Medium.ttf"),
+            include_bytes!("../assets/fonts/VarcoSans-Medium.ttf"),
         ),
         (
             "fira-condensed",
-            include_bytes!("../assets/fonts/FiraSansCondensed-Medium.ttf"),
+            include_bytes!("../assets/fonts/VarcoSansCondensed-Medium.ttf"),
         ),
     ] {
         fonts
