@@ -161,7 +161,11 @@ pub fn run() -> anyhow::Result<()> {
         wgpu_options: direct3d(plain),
         ..Default::default()
     };
-    let runtime = Runtime::new()?;
+    // Network I/O only: what blocks goes to the threads of `spawn_blocking`.
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()?;
     eframe::run_native(
         "Varco",
         options,
