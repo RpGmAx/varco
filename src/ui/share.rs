@@ -26,6 +26,7 @@ pub enum Phase {
     Waiting,
     Preparing,
     Offline,
+    Blocked,
     Ready(String),
     Stopped(StopReason),
 }
@@ -357,6 +358,7 @@ impl Share {
         match event {
             ShareEvent::Ready { code } => self.phase = Phase::Ready(code),
             ShareEvent::Offline => self.phase = Phase::Offline,
+            ShareEvent::Blocked => self.phase = Phase::Blocked,
             ShareEvent::Connected { connection, pc } => self.visitors.push(Visitor {
                 connection,
                 name: pc.name,
@@ -612,7 +614,7 @@ impl Share {
                     let fill = Some((p.amber, p.on_amber));
                     widgets::copy_button(ui, look, T::Copy, fill, || code.clone());
                 }
-                Phase::Preparing | Phase::Offline => {
+                Phase::Preparing | Phase::Offline | Phase::Blocked => {
                     ui.add(egui::Spinner::new().size(18.0));
                 }
                 Phase::Stopped(_) => {
@@ -632,6 +634,9 @@ impl Share {
                     }
                     Phase::Offline => {
                         ui.add(egui::Label::new(look.t(T::Offline)).wrap());
+                    }
+                    Phase::Blocked => {
+                        ui.add(egui::Label::new(look.t(T::Blocked)).wrap());
                     }
                     Phase::Ready(code) => {
                         widgets::mono(ui, code, p.muted);

@@ -58,6 +58,8 @@ The clipboard of your remote desktop tool is enough to pass the key and the code
   (Linux), after the system's own confirmation.
 - **Several PCs** can be connected at once, in both directions.
 - **After a network cut**, the connection comes back by itself.
+- **When the network blocks Varco**, the window says so instead of showing a code. Some DNS
+  filters and firewalls do: allow `*.iroh.link`, port 443.
 - In French on a PC in French, in English elsewhere (**Options** to change), and light or
   dark like the system.
 

@@ -61,8 +61,10 @@ texts! {
         "C'est un code de connexion, pas une clé.";
     Code: "Connection code", "Code à transmettre";
     CodePreparing: "Preparing the code", "Préparation du code";
-    Offline: "No Internet access so far. The code will appear as soon as it is back.",
-        "Pas d'accès à Internet pour l'instant. Le code apparaîtra dès son retour.";
+    Offline: "Varco's servers cannot be reached: no Internet access, or this network blocks them. The code will appear as soon as they answer.",
+        "Les serveurs de Varco sont injoignables : pas d'accès à Internet, ou ce réseau les bloque. Le code apparaîtra dès qu'ils répondront.";
+    Blocked: "This PC has network access, but something blocks Varco's servers: a DNS filter, a firewall, or a wrong clock on this PC. To allow: *.iroh.link.",
+        "Ce PC a du réseau, mais quelque chose bloque les serveurs de Varco : un filtre DNS, un pare-feu, ou l'horloge de ce PC mal réglée. À autoriser : *.iroh.link.";
     Copy: "Copy", "Copier";
     Copied: "Copied", "Copié";
     Rights: "Rights", "Droits";

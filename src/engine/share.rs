@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use iroh::endpoint::{Connection, Incoming};
-use iroh::{Endpoint, EndpointId, SecretKey};
+use iroh::{Endpoint, EndpointId, RelayMode, SecretKey};
 use serde::{Deserialize, Serialize};
 use tokio::io::AsyncReadExt;
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
@@ -48,8 +48,10 @@ pub enum ShareEvent {
     Ready {
         code: String,
     },
-    /// No way out to the Internet so far; `Ready` follows as soon as there is one.
+    /// No relay answers so far; `Ready` follows as soon as one does.
     Offline,
+    /// The same, but something does answer in place of the relays.
+    Blocked,
     Connected {
         connection: u64,
         pc: AllowedPc,
@@ -320,18 +322,54 @@ async fn announce(endpoint: Endpoint, network: Network, shared: Arc<Shared>) {
     if network == Network::Public {
         let online = endpoint.online();
         tokio::pin!(online);
-        if tokio::time::timeout(Duration::from_secs(15), &mut online)
+        let mut told = None;
+        while tokio::time::timeout(Duration::from_secs(15), &mut online)
             .await
             .is_err()
         {
-            shared.emit(ShareEvent::Offline);
-            online.await;
+            let hosts = RelayMode::Default
+                .relay_map()
+                .urls::<Vec<_>>()
+                .into_iter()
+                .filter_map(|url| Some((url.host_str()?.to_owned(), 443)));
+            let trouble = tokio::select! {
+                () = &mut online => break,
+                accepted = any_accepts(hosts) => match accepted {
+                    true => ShareEvent::Blocked,
+                    false => ShareEvent::Offline,
+                },
+            };
+            if told.as_ref() != Some(&trouble) {
+                shared.emit(trouble.clone());
+                told = Some(trouble);
+            }
         }
         code = Code::new(endpoint.addr()).without_ips();
     }
     shared.emit(ShareEvent::Ready {
         code: code.to_string(),
     });
+}
+
+/// Whether one of these at least takes connections. A DNS filter or a firewall that shows its
+/// own page does, where a PC without Internet access reaches nothing.
+async fn any_accepts(hosts: impl IntoIterator<Item = (String, u16)>) -> bool {
+    let mut attempts: tokio::task::JoinSet<_> = hosts
+        .into_iter()
+        .map(|host| async move {
+            let attempt = tokio::net::TcpStream::connect(host);
+            matches!(
+                tokio::time::timeout(Duration::from_secs(5), attempt).await,
+                Ok(Ok(_))
+            )
+        })
+        .collect();
+    while let Some(accepted) = attempts.join_next().await {
+        if accepted.unwrap_or(false) {
+            return true;
+        }
+    }
+    false
 }
 
 fn revoke(shared: &Arc<Shared>, key: &str) {
@@ -407,4 +445,21 @@ async fn welcome(
     let kill = shared.clone();
     tokio::task::spawn_blocking(move || kill.kill(|owner| owner.connection == number));
     shared.emit(ShareEvent::Disconnected { connection: number });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn something_that_takes_connections_is_told_from_nothing() {
+        let open = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let host =
+            |l: &tokio::net::TcpListener| ("127.0.0.1".into(), l.local_addr().unwrap().port());
+        let (open_host, closed_host) = (host(&open), host(&closed));
+        drop(closed);
+        assert!(!any_accepts([closed_host.clone()]).await);
+        assert!(any_accepts([closed_host, open_host]).await);
+    }
 }
